@@ -222,3 +222,65 @@ public sealed class ChandeMomentumOscillator : Indicator
         Value = 0m;
     }
 }
+
+/// <summary>
+/// Chaikin money flow measures the volume-weighted position of each close within its bar's range.
+/// </summary>
+public sealed class ChaikinMoneyFlow : Indicator
+{
+    public const int DefaultPeriod = 20;
+
+    private readonly RollingWindow _signedVolumes;
+    private readonly RollingWindow _volumes;
+
+    public ChaikinMoneyFlow(int period = DefaultPeriod)
+        : base($"CMF({period})")
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(period, 1);
+        _signedVolumes = new RollingWindow(period);
+        _volumes = new RollingWindow(period);
+    }
+
+    public int Period => _volumes.Capacity;
+
+    /// <summary>Value from -1 to 1. A full window with no volume returns zero.</summary>
+    public decimal Value { get; private set; }
+
+    public override void Update(Bar bar)
+    {
+        decimal high = bar.High.Value;
+        decimal low = bar.Low.Value;
+        decimal close = bar.Close.Value;
+        decimal volume = bar.Volume.Value;
+        decimal range = high - low;
+        decimal pressure = range == 0m ? 0m : ((close - low) - (high - close)) / range;
+
+        _signedVolumes.Add(pressure * volume);
+        _volumes.Add(volume);
+        HasInputs = true;
+        if (!_volumes.IsFull)
+        {
+            return;
+        }
+
+        Value = _volumes.Sum == 0m ? 0m : _signedVolumes.Sum / _volumes.Sum;
+        IsInitialized = true;
+    }
+
+    public override void UpdateRaw(decimal value) =>
+        throw new NotSupportedException("Chaikin money flow requires a bar's high, low, close and volume.");
+
+    public override void Update(QuoteTick tick) =>
+        throw new NotSupportedException("Chaikin money flow requires a bar's high, low, close and volume.");
+
+    public override void Update(TradeTick tick) =>
+        throw new NotSupportedException("Chaikin money flow requires a bar's high, low, close and volume.");
+
+    public override void Reset()
+    {
+        base.Reset();
+        _signedVolumes.Clear();
+        _volumes.Clear();
+        Value = 0m;
+    }
+}

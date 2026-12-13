@@ -10,6 +10,11 @@ change public APIs; a patch version only fixes.
 The 0.11.0 candidate below is awaiting review and owner acceptance; it has not
 been published.
 
+### Added
+
+- `ChaikinMoneyFlow` measures volume-weighted closing pressure over a rolling
+  bar window and is available from the built-in indicator factory as `CMF`.
+
 ## [0.11.0] - Unreleased
 
 ### Changed
